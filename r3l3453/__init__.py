@@ -1,3 +1,5 @@
+from typing import Never, Self
+
 from packaging.specifiers import SpecifierSet
 
 __version__ = '0.58.20.dev1'
@@ -48,7 +50,7 @@ project_entries: set[str]
 class VersionManager:
     __slots__ = '_init_file', '_offset', '_trail', '_version'
 
-    def __init__(self):
+    def __init__(self) -> None:
         # relative path assuming cwd is root
         path = f'{pyproject["tool"]["uv"]["build-backend"]["module-name"]}/__init__.py'
         file = self._init_file = open(
@@ -70,7 +72,7 @@ class VersionManager:
         return self._version
 
     @init_version.setter
-    def init_version(self, version: str):
+    def init_version(self, version: str) -> None:
         if simulation:
             info(f'changing init version from {self._version} to {version}')
         else:
@@ -79,18 +81,18 @@ class VersionManager:
             file.truncate()
         self._version = version
 
-    def close(self):
+    def close(self) -> None:
         self._init_file.close()
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_):
+    def __exit__(self, *_: object) -> None:
         if simulation:  # restore pyproject version
             write_pyproject(pyproject.as_string().encode())
         self.close()
 
-    def _uv_bump(self, *bumps: str):
+    def _uv_bump(self, *bumps: str) -> str:
         args = ['uv', 'version']
 
         if pyproject['project']['name'] == 'r3l3453':
@@ -112,7 +114,7 @@ class VersionManager:
         self.init_version = new_version
         return new_version
 
-    def bump(self, release_type: ReleaseType | None):
+    def bump(self, release_type: ReleaseType | None) -> str:
         if release_type is ReleaseType.DEV:
             if '.dev' in self.init_version:
                 return self._uv_bump('dev')
@@ -135,7 +137,7 @@ class VersionManager:
         return self._uv_bump('major')
 
 
-def check_setup_cfg():
+def check_setup_cfg() -> Never:
     setup_cfg = open('setup.cfg', encoding='utf8').read()
     if 'tests_require' in setup_cfg:
         raise SystemExit(
@@ -241,7 +243,7 @@ def get_release_type(base_version: str) -> ReleaseType:
     return ReleaseType.PATCH
 
 
-def commit(message: str):
+def commit(message: str) -> None:
     args = ('git', 'commit', '--all', f'--message={message}')
     if simulation is True:
         info(' '.join(args))
@@ -249,7 +251,7 @@ def commit(message: str):
     check_call(args)
 
 
-def commit_and_tag(release_version: str):
+def commit_and_tag(release_version: str) -> None:
     commit(f'release: v{release_version}')
     git_tag = ('git', 'tag', '-a', f'v{release_version}', '-m', '')
     if simulation is True:
@@ -284,7 +286,7 @@ def get_pypi_token() -> str:
         raise SystemExit(f"config['pypi']['password'] raised {e!r}")
 
 
-def upload_to_pypi(timeout: int):
+def upload_to_pypi(timeout: int) -> None:
     # https://docs.astral.sh/uv/guides/package/#building-your-package
     build = ('uv', 'build')
     if simulation is True:
@@ -388,7 +390,7 @@ def changelog_unreleased_to_version(
     return True
 
 
-def changelog_add_unreleased():
+def changelog_add_unreleased() -> None:
     if simulation is True:
         info('adding Unreleased section to CHANGELOG.rst')
         return
@@ -438,7 +440,7 @@ def check_pyrefly(tool: Container) -> None:
     pyrefly |= cc_pyrefly
 
 
-def _merge_ruff_config(tool: dict):
+def _merge_ruff_config(tool: dict) -> None:
     """Merge template into tool with special rules for sub-tables."""
     tool.setdefault('ruff', {})
 
@@ -450,7 +452,7 @@ def _merge_ruff_config(tool: dict):
             tool['ruff'][key] = value  # full override for everything else
 
 
-def check_ruff(tool: Container):
+def check_ruff(tool: Container) -> None:
     if 'isort' in tool:
         del tool['isort']
         warning('[isort] was removed from pyproject; use ruff instead.')
@@ -486,7 +488,7 @@ def set_min_ver(req: Requirement, min_version: str) -> None:
     )
 
 
-def check_pytest(tool: Container):
+def check_pytest(tool: Container) -> None:
     pytest = tool.get('pytest')
 
     if pytest is None:
@@ -524,7 +526,7 @@ def check_pytest(tool: Container):
             dev[i] = str(req)
 
 
-def check_uv(tool: Container, module_name: str | None = None):
+def check_uv(tool: Container, module_name: str | None = None) -> None:
     uv_template = {
         'build-backend': {
             'module-root': '',
@@ -573,7 +575,7 @@ def check_tool() -> None:
         del tool['setuptools']
 
 
-def check_version(project: TOMLDocument):
+def check_version(project: TOMLDocument) -> None:
     if 'version' not in project:
         info('copying __init__ version to project.version')
         project['version'] = VersionManager().init_version
@@ -615,13 +617,13 @@ def check_project() -> None:
 #     return input(f'Enter the replacement value for {match[0]}:\n')
 
 
-def write_pyproject(content: bytes):
+def write_pyproject(content: bytes) -> None:
     debug('writing to pyproject.toml')
     with open('pyproject.toml', 'wb') as f:
         f.write(content)
 
 
-def update_pyproject_toml(rewrite_build_system) -> TOMLDocument:
+def update_pyproject_toml(rewrite_build_system: bool) -> TOMLDocument:
     # https://packaging.python.org/tutorials/packaging-projects/
     global pyproject
     try:
@@ -645,7 +647,7 @@ def update_pyproject_toml(rewrite_build_system) -> TOMLDocument:
     return pyproject
 
 
-def check_git_status(ignore_git_status: bool):
+def check_git_status(ignore_git_status: bool) -> None:
     status = check_output(('git', 'status', '--porcelain'))
     if status:
         if ignore_git_status:
@@ -667,7 +669,7 @@ def check_git_status(ignore_git_status: bool):
             )
 
 
-def reset_and_delete_tag(release_version):
+def reset_and_delete_tag(release_version: str) -> None:
     info('reset_and_delete_tag')
     check_call(['git', 'reset', '@^'])
     check_call(['git', 'tag', '--delete', f'v{release_version}'])
@@ -691,7 +693,7 @@ def main(
     ignore_dist: bool = False,
     timeout: int = 90,
     rewrite_build_system: bool = False,
-):
+) -> None:
     global simulation, project_entries
     simulation = simulate
     info(f'r3l3453 v{__version__}')
@@ -763,7 +765,7 @@ def main(
 
 
 @app.command
-def init():
+def init() -> None:
     try:
         from cookiecutter.main import cookiecutter
     except ImportError:
