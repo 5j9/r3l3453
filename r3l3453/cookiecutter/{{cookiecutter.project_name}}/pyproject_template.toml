@@ -27,6 +27,7 @@ format.quote-style = 'single'
 [tool.ruff.lint]
 isort.combine-as-imports = true
 ignore = [
+    'B008', # function-call-in-default-argument
     'B023', # function-uses-loop-variable
     'BLE001', # blind-except
     'DTZ', # flake8-datetimez
