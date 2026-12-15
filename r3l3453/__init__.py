@@ -623,6 +623,26 @@ def write_pyproject(content: bytes) -> None:
         f.write(content)
 
 
+def update_release_workflow() -> None:
+    release_path = Path('.github/workflows/release.yml')
+    source = (
+        this_dir
+        / 'cookiecutter/{{cookiecutter.project_name}}/.github/workflows/release.yml'
+    ).read_bytes()
+
+    try:
+        different = release_path.read_bytes() != source
+    except FileNotFoundError:
+        release_path.parent.mkdir(parents=True, exist_ok=True)
+        different = True
+
+    if different:
+        if simulation:
+            info(f'updating {release_path}')
+        else:
+            release_path.write_bytes(source)
+
+
 def update_pyproject_toml(
     rewrite_build_system: bool, skip_checks: bool = False
 ) -> TOMLDocument:
@@ -687,7 +707,7 @@ app = App(version=__version__)
 def main(
     *,
     release_type: ReleaseType | None = None,
-    upload: bool = True,
+    local_upload: bool = False,
     push: bool = True,
     simulate: Annotated[bool, Parameter(('--simulate', '-s'))] = False,
     path: str | None = None,
@@ -711,10 +731,12 @@ def main(
         check_no_old_conf(ignore_dist)
     update_pyproject_toml(rewrite_build_system, skip_checks=release_as_is)
 
-    check_git_status(ignore_git_status)
-
     if 'build-system' not in pyproject:
         return
+
+    if not local_upload:
+        update_release_workflow()
+    check_git_status(ignore_git_status)
 
     with VersionManager() as version_manager:
         release_version = version_manager.bump(release_type)
@@ -723,7 +745,7 @@ def main(
         )
         commit_and_tag(release_version)
 
-        if upload is True:
+        if local_upload:
             try:
                 upload_to_pypi(timeout)
             except BaseException as e:
