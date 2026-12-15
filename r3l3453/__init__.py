@@ -623,7 +623,9 @@ def write_pyproject(content: bytes) -> None:
         f.write(content)
 
 
-def update_pyproject_toml(rewrite_build_system: bool) -> TOMLDocument:
+def update_pyproject_toml(
+    rewrite_build_system: bool, skip_checks: bool = False
+) -> TOMLDocument:
     # https://packaging.python.org/tutorials/packaging-projects/
     global pyproject
     try:
@@ -634,6 +636,9 @@ def update_pyproject_toml(rewrite_build_system: bool) -> TOMLDocument:
         raise SystemExit('pyproject.toml did not exist. Template was created.')
 
     pyproject = parse(pyproject_content)
+
+    if skip_checks:
+        return pyproject
 
     try:
         check_tool()
@@ -693,6 +698,7 @@ def main(
     ignore_dist: bool = False,
     timeout: int = 90,
     rewrite_build_system: bool = False,
+    release_as_is: bool = False,
 ) -> None:
     global simulation, project_entries
     simulation = simulate
@@ -701,8 +707,9 @@ def main(
         chdir(path)
 
     project_entries = set(listdir('.'))
-    check_no_old_conf(ignore_dist)
-    update_pyproject_toml(rewrite_build_system)
+    if not release_as_is:
+        check_no_old_conf(ignore_dist)
+    update_pyproject_toml(rewrite_build_system, skip_checks=release_as_is)
 
     check_git_status(ignore_git_status)
 
