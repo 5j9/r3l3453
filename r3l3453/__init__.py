@@ -637,10 +637,7 @@ def update_release_workflow() -> None:
         different = True
 
     if different:
-        if simulation:
-            info(f'updating {release_path}')
-        else:
-            release_path.write_bytes(source)
+        release_path.write_bytes(source)
 
 
 def update_pyproject_toml(
