@@ -635,6 +635,12 @@ def update_release_workflow() -> None:
     except FileNotFoundError:
         release_path.parent.mkdir(parents=True, exist_ok=True)
         different = True
+        logger.warning(
+            '`release.yml` will be created. '
+            'You must configure GitHub as a trusted publisher on PyPI:\n'
+            f'https://pypi.org/manage/project/{pyproject["project"]["name"]}/settings/publishing/'
+            'Use `pypi` as the environment name.'
+        )
 
     if different:
         release_path.write_bytes(source)
