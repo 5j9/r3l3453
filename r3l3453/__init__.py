@@ -638,7 +638,7 @@ def update_release_workflow() -> None:
         logger.warning(
             '`release.yml` will be created. '
             'You must configure GitHub as a trusted publisher on PyPI:\n'
-            f'https://pypi.org/manage/project/{pyproject["project"]["name"]}/settings/publishing/'
+            f'https://pypi.org/manage/project/{pyproject["project"]["name"]}/settings/publishing/\n'
             'Use `pypi` as the environment name.'
         )
 
