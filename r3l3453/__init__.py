@@ -409,7 +409,7 @@ cc_pyproject: TOMLDocument = parse(cc_pyproject_content)
 
 
 def check_build_system(rewrite: bool) -> None:
-    """Check build system and update/fix uv build-backend settings.
+    """Update build-system settings from the cookiecutter template.
 
     Project structure must be flat. (src is not supported yet).
     Namespace packages are not currently supported.
