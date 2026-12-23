@@ -1,7 +1,3 @@
-from typing import Never, Self
-
-from packaging.specifiers import SpecifierSet
-
 __version__ = '0.62.4.dev1'
 from datetime import UTC, datetime
 from enum import Enum
@@ -18,16 +14,23 @@ from subprocess import (
     run,
 )
 from time import sleep
-from typing import Annotated, Any
+from typing import Annotated, Any, Never, Self
 
 from applog import logger
 from cyclopts import App, Parameter
 from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from tomlkit import TOMLDocument, parse
 from tomlkit.container import Container
 
-pyproject: Any
+from r3l3453.github import (
+    this_dir,
+    update_github_actions,
+    update_release_workflow,
+)
+
+pyproject: TOMLDocument
 
 
 class ReleaseType(Enum):
@@ -400,7 +403,6 @@ def changelog_add_unreleased() -> None:
         f.write(b'Unreleased\n----------\n* \n\n' + changelog)
 
 
-this_dir = Path(__file__).parent
 cc_pyproject_content = (
     this_dir
     / 'cookiecutter/{{cookiecutter.project_name}}/pyproject_template.toml'
@@ -623,29 +625,6 @@ def write_pyproject(content: bytes) -> None:
         f.write(content)
 
 
-def update_release_workflow() -> None:
-    release_path = Path('.github/workflows/release.yml')
-    source = (
-        this_dir
-        / 'cookiecutter/{{cookiecutter.project_name}}/.github/workflows/release.yml'
-    ).read_bytes()
-
-    try:
-        different = release_path.read_bytes() != source
-    except FileNotFoundError:
-        release_path.parent.mkdir(parents=True, exist_ok=True)
-        different = True
-        logger.warning(
-            '`release.yml` will be created. '
-            'You must configure GitHub as a trusted publisher on PyPI:\n'
-            f'https://pypi.org/manage/project/{pyproject["project"]["name"]}/settings/publishing/\n'
-            'Use `pypi` as the environment name.'
-        )
-
-    if different:
-        release_path.write_bytes(source)
-
-
 def update_pyproject_toml(
     rewrite_build_system: bool, skip_checks: bool = False
 ) -> TOMLDocument:
@@ -738,7 +717,8 @@ def main(
         return
 
     if not local_upload:
-        update_release_workflow()
+        update_release_workflow(pyproject)
+    update_github_actions()
     check_git_status(ignore_git_status)
 
     with VersionManager() as version_manager:
