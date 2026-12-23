@@ -66,7 +66,7 @@ class VersionManager:
             path, 'r+', newline='\n', encoding='utf8'
         )
         text = file.read()
-        if simulation is True:
+        if simulation:
             info(f'reading {path}')
             from io import StringIO
 
@@ -111,10 +111,6 @@ class VersionManager:
         for bump in bumps:
             args += ['--bump', bump]
 
-        # --dry-run fials to report correct version bumps during simulation
-        # if simulation:
-        #     args.append('--dry-run')
-
         logger.debug(args)
         cp = run(args, stdout=PIPE, check=True)
         out = cp.stdout.decode().rstrip()
@@ -132,7 +128,7 @@ class VersionManager:
 
         if release_type is None:
             release_type = get_release_type(self.init_version)
-            if simulation is True:
+            if simulation:
                 info(f'{release_type = }')
 
         # bumping to major/minor/patch will remove pre-release parts
@@ -155,7 +151,7 @@ def get_release_type(base_version: str) -> ReleaseType:
         last_version_tag: str = check_output(
             ('git', 'describe', '--match', 'v[0-9]*', '--abbrev=0')
         )[:-1].decode()
-        if simulation is True:
+        if simulation:
             info(f'{last_version_tag=}')
         # -z: Separate the commits with NULs instead of newlines.
         log = check_output(
@@ -206,7 +202,7 @@ def get_pypi_token() -> str:
 def upload_to_pypi(timeout: int) -> None:
     # https://docs.astral.sh/uv/guides/package/#building-your-package
     build = ('uv', 'build')
-    if simulation is True:
+    if simulation:
         info(build)
     else:
         check_call(build)
@@ -214,7 +210,7 @@ def upload_to_pypi(timeout: int) -> None:
     token = get_pypi_token()
     # https://docs.astral.sh/uv/guides/package/#publishing-your-package
     publish = ['uv', 'publish', '--token']
-    if simulation is True:
+    if simulation:
         # do not print token
         publish.append('<token>')
         info(publish)

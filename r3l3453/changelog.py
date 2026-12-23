@@ -98,7 +98,7 @@ def prepare_for_release(
             ignore_changelog_version,
             simulation,
         )
-        if simulation or not (issues_modified or release_modified):
+        if issues_modified or release_modified:
             return
         f.seek(0)
         f.write(changelog)
