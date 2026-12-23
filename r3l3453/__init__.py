@@ -24,6 +24,12 @@ from packaging.version import Version
 from tomlkit import TOMLDocument, parse
 from tomlkit.container import Container
 
+from r3l3453.git import (
+    check_git_status,
+    commit,
+    commit_and_tag,
+    reset_and_delete_tag,
+)
 from r3l3453.github import (
     this_dir,
     update_github_actions,
@@ -170,23 +176,6 @@ def get_release_type(base_version: str) -> ReleaseType:
     if search(rb'(?:\A|\0)feat[(:]', log, IGNORECASE):
         return ReleaseType.MINOR
     return ReleaseType.PATCH
-
-
-def commit(message: str) -> None:
-    args = ('git', 'commit', '--all', f'--message={message}')
-    if simulation is True:
-        info(' '.join(args))
-        return
-    check_call(args)
-
-
-def commit_and_tag(release_version: str) -> None:
-    commit(f'release: v{release_version}')
-    git_tag = ('git', 'tag', '-a', f'v{release_version}', '-m', '')
-    if simulation is True:
-        info(' '.join(git_tag))
-        return
-    check_call(git_tag)
 
 
 def get_pypi_token() -> str:
@@ -565,34 +554,6 @@ def update_pyproject_toml(
     return pyproject
 
 
-def check_git_status(ignore_git_status: bool) -> None:
-    status = check_output(('git', 'status', '--porcelain'))
-    if status:
-        if ignore_git_status:
-            info(f'ignoring git status:\n{status.decode()}')
-        else:
-            raise SystemExit(
-                'git status is not clean. Use --ignore-git-status to ignore this error.'
-            )
-    branch = (
-        check_output(('git', 'branch', '--show-current')).rstrip().decode()
-    )
-    if branch not in ('master', 'main'):
-        if ignore_git_status:
-            info(f'ignoring git branch ({branch} not being main or master.')
-        else:
-            raise SystemExit(
-                f'git is on {branch} branch (not main or master). '
-                'Use --ignore-git-status to ignore this error.'
-            )
-
-
-def reset_and_delete_tag(release_version: str) -> None:
-    info('reset_and_delete_tag')
-    check_call(['git', 'reset', '@^'])
-    check_call(['git', 'tag', '--delete', f'v{release_version}'])
-
-
 app = App(version=__version__)
 
 
@@ -637,7 +598,7 @@ def main(
         changelog_exists = changelog_unreleased_to_version(
             release_version, ignore_changelog_version
         )
-        commit_and_tag(release_version)
+        commit_and_tag(release_version, simulation)
 
         if local_upload:
             try:
@@ -653,7 +614,7 @@ def main(
         new_dev_version = version_manager.bump(ReleaseType.DEV)
         if changelog_exists:
             changelog_add_unreleased()
-        commit(f'chore(__version__): bump to {new_dev_version}')
+        commit(f'chore(__version__): bump to {new_dev_version}', simulation)
 
     if push is False:
         return
