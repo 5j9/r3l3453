@@ -383,9 +383,18 @@ def main(
 
     with VersionManager() as version_manager:
         release_version = version_manager.bump(release_type)
-        changelog_exists = prepare_for_release(
-            release_version, ignore_changelog_version, simulation, pyproject
-        )
+        if 'CHANGELOG.rst' not in project_entries:
+            if simulation:
+                logger.info('CHANGELOG.rst not found')
+            changelog_exists = False
+        else:
+            prepare_for_release(
+                release_version,
+                ignore_changelog_version,
+                simulation,
+                pyproject,
+            )
+            changelog_exists = True
         commit_and_tag(release_version, simulation)
 
         if local_upload:

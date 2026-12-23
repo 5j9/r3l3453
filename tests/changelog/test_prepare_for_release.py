@@ -1,6 +1,5 @@
 from contextlib import nullcontext
 from io import BytesIO
-from typing import Never
 
 import pytest
 from tomlkit import parse
@@ -22,7 +21,7 @@ def run_prepare_for_release(
     simulation: bool = False,
     release_version: str = '1.2.3',
     ignore_changelog_version: bool = False,
-) -> tuple[bool, bytes]:
+) -> bytes:
     file = BytesIO(changelog)
 
     def fake_open(file_path: str, mode: str) -> nullcontext[BytesIO]:
@@ -32,13 +31,13 @@ def run_prepare_for_release(
 
     monkeypatch.setattr('builtins.open', fake_open)
 
-    result = prepare_for_release(
+    prepare_for_release(
         release_version,
         ignore_changelog_version,
         simulation,
         PYPROJECT,
     )
-    return result, file.getvalue()
+    return file.getvalue()
 
 
 def test_prepare_for_release_both_changes(
@@ -46,9 +45,8 @@ def test_prepare_for_release_both_changes(
 ) -> None:
     changelog = b'Unreleased\n----------\n* Fixed something (#123)\n'
 
-    result, actual = run_prepare_for_release(monkeypatch, changelog)
+    actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert result
     assert actual.startswith(b'v1.2.3 (')
     assert b'(#123_)' in actual
     assert (
@@ -61,9 +59,8 @@ def test_prepare_for_release_only_links_issues(
 ) -> None:
     changelog = b'v1.2.3\n------\n* Fixed something (#123)\n'
 
-    result, actual = run_prepare_for_release(monkeypatch, changelog)
+    actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert result
     assert b'(#123_)' in actual
     assert b'.. _123:' in actual
 
@@ -73,9 +70,8 @@ def test_prepare_for_release_only_updates_version(
 ) -> None:
     changelog = b'Unreleased\n----------\n* Fixed something\n'
 
-    result, actual = run_prepare_for_release(monkeypatch, changelog)
+    actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert result
     assert actual.startswith(b'v1.2.3 (')
 
 
@@ -84,9 +80,8 @@ def test_prepare_for_release_no_changes(
 ) -> None:
     changelog = b'v1.2.3\n------\n* Nothing to do\n'
 
-    result, actual = run_prepare_for_release(monkeypatch, changelog)
+    actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert result
     assert actual == changelog
 
 
@@ -96,11 +91,8 @@ def test_prepare_for_release_simulation(
 ) -> None:
     changelog = b'Unreleased\n----------\n* Fixed something (#123)\n'
 
-    result, actual = run_prepare_for_release(
-        monkeypatch, changelog, simulation=True
-    )
+    actual = run_prepare_for_release(monkeypatch, changelog, simulation=True)
 
-    assert result
     assert actual == changelog
     assert 'replace the "Unreleased" section' in caplog.text
 
@@ -119,27 +111,10 @@ def test_prepare_for_release_ignored_version_mismatch(
 ) -> None:
     changelog = b'v1.2.2\n------\n* Something\n'
 
-    result, actual = run_prepare_for_release(
+    actual = run_prepare_for_release(
         monkeypatch,
         changelog,
         ignore_changelog_version=True,
     )
 
-    assert result
     assert actual == changelog
-
-
-def test_prepare_for_release_missing_changelog(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_open(file_path: str, mode: str) -> Never:
-        raise FileNotFoundError
-
-    monkeypatch.setattr('builtins.open', fake_open)
-
-    assert not prepare_for_release(
-        '1.2.3',
-        False,
-        False,
-        PYPROJECT,
-    )

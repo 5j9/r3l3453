@@ -81,36 +81,28 @@ def prepare_for_release(
     ignore_changelog_version: bool,
     simulation: bool,
     pyproject: TOMLDocument,
-) -> bool:
+) -> None:
     """Prepare CHANGELOG.rst for a release.
-
-    Return False if changelog does not exist, True otherwise.
 
     "Unreleased" and "CHANGELOG" are the recommendations of
         https://keepachangelog.com/ .
     """
-    try:
-        with open('CHANGELOG.rst', 'rb+') as f:
-            changelog = f.read()
-            issues_modified, changelog = link_issues(
-                pyproject['project']['name'].encode(), changelog
-            )
-            release_modified, changelog = _unreleased_to_version(
-                changelog,
-                release_version,
-                ignore_changelog_version,
-                simulation,
-            )
-            if simulation or not (issues_modified or release_modified):
-                return True
-            f.seek(0)
-            f.write(changelog)
-            f.truncate()
-    except FileNotFoundError:
-        if simulation:
-            logger.info('CHANGELOG.rst not found')
-        return False
-    return True
+    with open('CHANGELOG.rst', 'rb+') as f:
+        changelog = f.read()
+        issues_modified, changelog = link_issues(
+            pyproject['project']['name'].encode(), changelog
+        )
+        release_modified, changelog = _unreleased_to_version(
+            changelog,
+            release_version,
+            ignore_changelog_version,
+            simulation,
+        )
+        if simulation or not (issues_modified or release_modified):
+            return
+        f.seek(0)
+        f.write(changelog)
+        f.truncate()
 
 
 def changelog_add_unreleased(simulation: bool) -> None:
