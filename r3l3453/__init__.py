@@ -21,7 +21,7 @@ from tomlkit import TOMLDocument, parse
 
 from r3l3453.changelog import (
     changelog_add_unreleased,
-    changelog_unreleased_to_version,
+    prepare_for_release,
 )
 from r3l3453.git import (
     check_git_status,
@@ -383,8 +383,8 @@ def main(
 
     with VersionManager() as version_manager:
         release_version = version_manager.bump(release_type)
-        changelog_exists = changelog_unreleased_to_version(
-            release_version, ignore_changelog_version, simulation
+        changelog_exists = prepare_for_release(
+            release_version, ignore_changelog_version, simulation, pyproject
         )
         commit_and_tag(release_version, simulation)
 
