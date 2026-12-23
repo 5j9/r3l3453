@@ -1,3 +1,5 @@
+from r3l3453.tools import check_tool
+
 __version__ = '0.62.4.dev1'
 from datetime import UTC, datetime
 from enum import Enum
@@ -14,15 +16,11 @@ from subprocess import (
     run,
 )
 from time import sleep
-from typing import Annotated, Any, Self
+from typing import Annotated, Self
 
 from applog import logger
 from cyclopts import App, Parameter
-from packaging.requirements import Requirement
-from packaging.specifiers import SpecifierSet
-from packaging.version import Version
 from tomlkit import TOMLDocument, parse
-from tomlkit.container import Container
 
 from r3l3453.git import (
     check_git_status,
@@ -35,7 +33,7 @@ from r3l3453.github import (
     update_github_actions,
     update_release_workflow,
 )
-from r3l3453.legacy import check_flit, check_no_old_conf
+from r3l3453.legacy import check_no_old_conf
 
 pyproject: TOMLDocument
 
@@ -347,136 +345,6 @@ def check_build_system(rewrite: bool) -> None:
     build_system |= cc_pyproject['build-system']
 
 
-def check_pyrefly(tool: Container) -> None:
-    tool.pop('pyright', None)
-    pyrefly = tool.get('pyrefly')
-    cc_pyrefly: Any = cc_pyproject['tool']['pyrefly']
-    if pyrefly is None:
-        tool['pyrefly'] = cc_pyrefly
-        return
-    pyrefly |= cc_pyrefly
-
-
-def _merge_ruff_config(tool: dict) -> None:
-    """Merge template into tool with special rules for sub-tables."""
-    tool.setdefault('ruff', {})
-
-    for key, value in cc_pyproject['tool']['ruff'].items():
-        if key == 'lint':
-            tool['ruff'].setdefault('lint', {})
-            tool['ruff']['lint'] |= value  # only add/override from template
-        else:
-            tool['ruff'][key] = value  # full override for everything else
-
-
-def check_ruff(tool: Container) -> None:
-    if 'isort' in tool:
-        del tool['isort']
-        warning('[isort] was removed from pyproject; use ruff instead.')
-    _merge_ruff_config(tool)
-
-    format_output = check_output(['uvx', 'ruff', 'format', '.'])
-    if b' reformatted' in format_output:
-        raise SystemExit('ruff reformatted files')
-    elif b' left unchanged' not in format_output:
-        raise SystemExit('Unexpected ruff format output.')
-
-    # ruff may add a unified command for linting and formatting.
-    # Waiting for https://github.com/astral-sh/ruff/issues/8232 .
-    if run(['uvx', 'ruff', 'check', '--fix']).returncode != 0:
-        raise SystemExit('ruff check --fix returned non-zero')
-
-
-def set_min_ver(req: Requirement, min_version: str) -> None:
-    existing = max(
-        (
-            Version(s.version)
-            for s in req.specifier
-            if s.operator in ('>=', '>')
-        ),
-        default=None,
-    )
-    if existing is not None and existing >= Version(min_version):
-        return
-
-    req.specifier = (
-        SpecifierSet(s for s in req.specifier if s.operator not in ('>=', '>'))
-        & f'>={min_version}'
-    )
-
-
-def check_pytest(tool: Container) -> None:
-    pytest = tool.get('pytest')
-
-    if pytest is None:
-        if 'tests' not in project_entries:
-            return
-        tool['pytest'] = cc_pyproject['tool']['pytest']
-        return
-
-    if ini_options := pytest.get('ini_options'):
-        logger.warning('migrate pytest ini_options to pytest')
-        pytest |= ini_options
-        del pytest['ini_options']
-
-    cc_pytest: Any = cc_pyproject['tool']['pytest']
-    pytest |= cc_pytest
-    dep_groups = pyproject.get('dependency-groups')
-    if dep_groups is None:
-        return
-    dev: list | None = dep_groups.get('dev')
-    if dev is None:
-        return
-    dev_reqs = [Requirement(r) for r in dev]
-
-    for i, req in enumerate(dev_reqs):
-        name = req.name
-        if name == 'pytest':
-            set_min_ver(req, '9.2.0')
-            dev[i] = str(req)
-        if name == 'pytest-asyncio':
-            pytest['asyncio_mode'] = 'auto'
-            pytest['asyncio_default_test_loop_scope'] = 'session'
-            pytest['asyncio_default_fixture_loop_scope'] = 'session'
-        if name == 'pytest-aiohutils':
-            set_min_ver(req, '0.23.2')
-            dev[i] = str(req)
-
-
-def check_uv(tool: Container, module_name: str | None = None) -> None:
-    uv_template = {
-        'build-backend': {
-            'module-root': '',
-            'module-name': module_name
-            or pyproject['project']['name']
-            .replace('.', '_')
-            .replace('-', '_'),
-        }
-    }
-    uv = tool.setdefault('uv', uv_template)
-    if uv is uv_template:
-        return
-    # if some other uv setting like [tool.uv.sources] exists
-    uv.setdefault('build-backend', uv_template['build-backend'])
-
-
-def check_tool() -> None:
-    try:
-        tool: Container = pyproject['tool']
-    except KeyError:
-        pyproject['tool'] = cc_pyproject['tool']
-        return
-
-    module_name = check_flit(tool)
-    check_uv(tool, module_name)
-    check_pyrefly(tool)
-    check_ruff(tool)
-    check_pytest(tool)
-    if tool.get('setuptools') is not None:
-        warning('Removing setuptools from pyproject; use uv instead.')
-        del tool['setuptools']
-
-
 def check_version(project: TOMLDocument) -> None:
     if 'version' not in project:
         info('copying __init__ version to project.version')
@@ -514,11 +382,6 @@ def check_project() -> None:
             project['urls'] = {'GitHub': f'https://github.com/5j9/{name}'}
 
 
-# @cache
-# def fill_cookiecutter_template(match: Match):
-#     return input(f'Enter the replacement value for {match[0]}:\n')
-
-
 def write_pyproject(content: bytes) -> None:
     debug('writing to pyproject.toml')
     with open('pyproject.toml', 'wb') as f:
@@ -543,7 +406,7 @@ def update_pyproject_toml(
         return pyproject
 
     try:
-        check_tool()
+        check_tool(pyproject, cc_pyproject, project_entries)
         check_build_system(rewrite_build_system)
         check_project()
     finally:
