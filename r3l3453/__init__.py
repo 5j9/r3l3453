@@ -1,6 +1,6 @@
 from r3l3453.tools import check_tool
 
-__version__ = '0.62.4'
+__version__ = '0.62.5.dev1'
 from datetime import UTC, datetime
 from enum import Enum
 from os import chdir, getenv, listdir
