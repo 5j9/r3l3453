@@ -49,7 +49,6 @@ simulation = False
 
 warning = logger.warning
 info = logger.info
-debug = logger.debug
 
 
 project_entries: set[str]
@@ -383,7 +382,7 @@ def check_project() -> None:
 
 
 def write_pyproject(content: bytes) -> None:
-    debug('writing to pyproject.toml')
+    logger.debug('writing to pyproject.toml')
     with open('pyproject.toml', 'wb') as f:
         f.write(content)
 
