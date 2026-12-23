@@ -2,14 +2,12 @@ from datetime import UTC, datetime
 from re import MULTILINE, compile as rc, findall, match
 
 from applog import logger
-from tomlkit import TOMLDocument
 
 
 def _unreleased_to_version(
     changelog: bytes,
     release_version: str,
     ignore_changelog_version: bool,
-    simulation: bool,
 ) -> tuple[bool, bytes]:
     unreleased = match(rb'[Uu]nreleased\n-+\n', changelog)
     if unreleased is None:
@@ -32,12 +30,6 @@ def _unreleased_to_version(
         )
 
     title = f'v{release_version} ({datetime.now(UTC):%Y-%m-%d})'
-
-    if simulation:
-        logger.info(
-            f'replace the "Unreleased" section of "CHANGELOG.rst" with "{title}"'
-        )
-        return False, changelog
 
     return True, b'%b\n%b\n%b' % (
         title.encode(),
@@ -79,8 +71,7 @@ def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
 def prepare_for_release(
     release_version: str,
     ignore_changelog_version: bool,
-    simulation: bool,
-    pyproject: TOMLDocument,
+    project_name: str,
 ) -> None:
     """Prepare CHANGELOG.rst for a release.
 
@@ -90,15 +81,14 @@ def prepare_for_release(
     with open('CHANGELOG.rst', 'rb+') as f:
         changelog = f.read()
         issues_modified, changelog = link_issues(
-            pyproject['project']['name'].encode(), changelog
+            project_name.encode(), changelog
         )
         release_modified, changelog = _unreleased_to_version(
             changelog,
             release_version,
             ignore_changelog_version,
-            simulation,
         )
-        if issues_modified or release_modified:
+        if not (issues_modified or release_modified):
             return
         f.seek(0)
         f.write(changelog)

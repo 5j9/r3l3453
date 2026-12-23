@@ -387,8 +387,7 @@ def main(
             prepare_for_release(
                 release_version,
                 ignore_changelog_version,
-                simulation,
-                pyproject,
+                pyproject['project']['name'],
             )
             changelog_exists = True
         commit_and_tag(release_version, simulation)

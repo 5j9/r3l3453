@@ -2,16 +2,9 @@ from contextlib import nullcontext
 from io import BytesIO
 
 import pytest
-from tomlkit import parse
 
 from r3l3453.changelog import prepare_for_release
-
-PYPROJECT = parse(
-    """
-[project]
-name = "example-project"
-"""
-)
+from tests.changelog import PROJECT_NAME
 
 
 def run_prepare_for_release(
@@ -34,8 +27,7 @@ def run_prepare_for_release(
     prepare_for_release(
         release_version,
         ignore_changelog_version,
-        simulation,
-        PYPROJECT,
+        PROJECT_NAME,
     )
     return file.getvalue()
 
@@ -83,18 +75,6 @@ def test_prepare_for_release_no_changes(
     actual = run_prepare_for_release(monkeypatch, changelog)
 
     assert actual == changelog
-
-
-def test_prepare_for_release_simulation(
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    changelog = b'Unreleased\n----------\n* Fixed something (#123)\n'
-
-    actual = run_prepare_for_release(monkeypatch, changelog, simulation=True)
-
-    assert actual == changelog
-    assert 'replace the "Unreleased" section' in caplog.text
 
 
 def test_prepare_for_release_version_mismatch(
