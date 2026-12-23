@@ -1,7 +1,7 @@
 __version__ = '0.62.4.dev1'
 from datetime import UTC, datetime
 from enum import Enum
-from os import chdir, getenv, listdir, remove
+from os import chdir, getenv, listdir
 from pathlib import Path
 from re import IGNORECASE, Match, match, search
 from shutil import rmtree
@@ -14,7 +14,7 @@ from subprocess import (
     run,
 )
 from time import sleep
-from typing import Annotated, Any, Never, Self
+from typing import Annotated, Any, Self
 
 from applog import logger
 from cyclopts import App, Parameter
@@ -29,6 +29,7 @@ from r3l3453.github import (
     update_github_actions,
     update_release_workflow,
 )
+from r3l3453.legacy import check_flit, check_no_old_conf
 
 pyproject: TOMLDocument
 
@@ -138,81 +139,6 @@ class VersionManager:
         if release_type is ReleaseType.MINOR:
             return self._uv_bump('minor')
         return self._uv_bump('major')
-
-
-def check_setup_cfg() -> Never:
-    setup_cfg = open('setup.cfg', encoding='utf8').read()
-    if 'tests_require' in setup_cfg:
-        raise SystemExit(
-            '`tests_require` in setup.cfg is deprecated; '
-            'use the following sample instead:'
-            '\n```'
-            '\n[options.extras_require]'
-            '\ntests ='
-            '\n    pytest'
-            '\n    pytest-cov'
-            '\n```'
-        )
-    if 'setup_requires' in setup_cfg:
-        raise SystemExit('`setup_requires` is deprecated')
-    raise SystemExit('convert setup.cfg to pyproject.toml using `ini2toml`')
-
-
-def check_no_old_conf(ignore_dist: bool) -> None:
-    entries = project_entries
-    if 'r3l3453.json' in entries:
-        warning(
-            'Removed r3l3453.json as it is not needed anymore.\n'
-            'Version path should be specified in pyproject.toml.'
-        )
-        remove('r3l3453.json')
-
-    if 'setup.py' in entries:
-        raise SystemExit(
-            '\nsetup.py was found\nTry `setuptools-py2cfg` to '
-            'convert setup.py to setup.cfg and '
-            'then convert setup.cfg to pyproject.toml using `ini2toml`'
-        )
-
-    if 'setup.cfg' in entries:
-        check_setup_cfg()
-
-    if 'MANIFEST.in' in entries:
-        raise SystemExit(
-            'Use `source-exclude` in [tool.uv.build-backend] instead of `MANIFEST.in` file.'
-            'For example:\n'
-            '```\n'
-            '[tool.uv.build-backend]\n'
-            "source-include = ['doc/**']\n"
-            "source-exclude = ['doc/*.html']\n"
-            '```\n'
-            'For more infor refer to:\n'
-            'https://docs.astral.sh/uv/concepts/build-backend/#file-inclusion-and-exclusion'
-        )
-
-    if 'pytest.ini' in entries:
-        warning(
-            'Removed pytest.ini; settings will be added to pyproject.toml.'
-        )
-        remove('pytest.ini')
-
-    uv_rm = run(('git', 'rm', '--cached', 'uv.lock'), capture_output=True)
-    if uv_rm.returncode == 0:
-        raise SystemExit(
-            'Removed uv.lock from git. This change needs to be committed. '
-            'Assuming the file is already in global .gitignore else add it.'
-        )
-
-    if (
-        ignore_dist is False
-        and 'dist' in entries
-        and (dist_entries := listdir('./dist'))
-    ):
-        raise SystemExit(
-            '`dist` directory exists and is not empty. Entries:\n'
-            f'{dist_entries}\n'
-            'Clear it or use `--ignore-dist` option.'
-        )
 
 
 def get_release_type(base_version: str) -> ReleaseType:
@@ -545,21 +471,6 @@ def check_uv(tool: Container, module_name: str | None = None) -> None:
     uv.setdefault('build-backend', uv_template['build-backend'])
 
 
-def check_flit(tool: Container) -> str | None:
-    flit = tool.get('flit')
-    if flit is None:
-        return
-    warning(
-        '[tool.flit] settings found. Need to migrate the build-backend from flit to uv.\n'
-        'https://docs.astral.sh/uv/concepts/build-backend/#choosing-a-build-backend'
-    )
-    del tool['flit']
-    try:
-        return flit['module']['name']
-    except KeyError:
-        pass
-
-
 def check_tool() -> None:
     try:
         tool: Container = pyproject['tool']
@@ -710,7 +621,7 @@ def main(
 
     project_entries = set(listdir('.'))
     if not release_as_is:
-        check_no_old_conf(ignore_dist)
+        check_no_old_conf(project_entries, ignore_dist)
     update_pyproject_toml(rewrite_build_system, skip_checks=release_as_is)
 
     if 'build-system' not in pyproject:
