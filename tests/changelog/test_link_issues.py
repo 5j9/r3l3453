@@ -13,12 +13,12 @@ def test_link_issues() -> None:
 
     assert modified
     assert result == (
-        b'Fixed issue (#171_).\n'
-        b'Fixed another issue (#168_).\n'
-        b'Also fixed (#171_).\n'
+        b'Fixed issue (`#171`_).\n'
+        b'Fixed another issue (`#168`_).\n'
+        b'Also fixed (`#171`_).\n'
         b'\n\n'
-        b'.. _168: https://github.com/5j9/example-project/issues/168\n'
-        b'.. _171: https://github.com/5j9/example-project/issues/171\n'
+        b'.. _`#168`: https://github.com/5j9/example-project/issues/168\n'
+        b'.. _`#171`: https://github.com/5j9/example-project/issues/171\n'
     )
 
 
@@ -26,24 +26,24 @@ def test_link_issues_existing_definition() -> None:
     changelog = (
         b'Fixed issue (#168).\n'
         b'\n'
-        b'.. _168: https://github.com/5j9/example-project/issues/168\n'
+        b'.. _`#168`: https://github.com/5j9/example-project/issues/168\n'
     )
 
     modified, result = link_issues(PROJECT_NAME_BYTES, changelog)
 
     assert modified
     assert result == (
-        b'Fixed issue (#168_).\n'
+        b'Fixed issue (`#168`_).\n'
         b'\n'
-        b'.. _168: https://github.com/5j9/example-project/issues/168\n'
+        b'.. _`#168`: https://github.com/5j9/example-project/issues/168\n'
     )
 
 
 def test_link_issues_already_linked() -> None:
     changelog = (
-        b'Fixed issue (#168_).\n'
+        b'Fixed issue (`#168`_).\n'
         b'\n'
-        b'.. _168: https://github.com/5j9/example-project/issues/168\n'
+        b'.. _`#168`: https://github.com/5j9/example-project/issues/168\n'
     )
 
     modified, result = link_issues(PROJECT_NAME_BYTES, changelog)
@@ -52,16 +52,16 @@ def test_link_issues_already_linked() -> None:
     assert result == changelog
 
 
-def test_link_issues_missing_existing_link_definition() -> None:
-    changelog = b'Fixed issue (#168_).\n'
+def test_link_issues_missing_definition() -> None:
+    changelog = b'Fixed issue (#168).\n'
 
     modified, result = link_issues(PROJECT_NAME_BYTES, changelog)
 
     assert modified
     assert result == (
-        b'Fixed issue (#168_).\n'
+        b'Fixed issue (`#168`_).\n'
         b'\n\n'
-        b'.. _168: https://github.com/5j9/example-project/issues/168\n'
+        b'.. _`#168`: https://github.com/5j9/example-project/issues/168\n'
     )
 
 

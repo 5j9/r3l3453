@@ -39,17 +39,19 @@ def _unreleased_to_version(
 
 
 def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
-    pattern = rc(rb'\(#(\d+)_?\)')
+    pattern = rc(rb'\(#(\d+)\)')
     issues = set[bytes](pattern.findall(changelog))
 
     if not issues:
         return False, changelog
 
-    linked_changelog = pattern.sub(rb'(#\1_)', changelog)
+    linked_changelog = pattern.sub(rb'(`#\1`_)', changelog)
     modified = linked_changelog != changelog
     changelog = linked_changelog
 
-    definitions = set[bytes](findall(rb'^\.\. _(\d+):', changelog, MULTILINE))
+    definitions = set[bytes](
+        findall(rb'^\.\. _`#(\d+)`:', changelog, MULTILINE)
+    )
 
     missing = sorted(issues - definitions, key=int)
 
@@ -58,7 +60,7 @@ def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
             changelog.rstrip()
             + b'\n\n\n'
             + b''.join(
-                b'.. _%(number)s: https://github.com/5j9/%(project_name)s/issues/%(number)s\n'
+                b'.. _`#%(number)s`: https://github.com/5j9/%(project_name)s/issues/%(number)s\n'
                 % {b'number': number, b'project_name': project_name}
                 for number in missing
             )
