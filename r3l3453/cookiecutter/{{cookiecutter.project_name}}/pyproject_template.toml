@@ -56,3 +56,4 @@ infer-with-first-use = false
 min-severity = "info"
 [tool.pyrefly.errors]
 incompatible-comparison = "warn"
+unused-type-ignore = "warn"
