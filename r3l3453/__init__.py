@@ -1,4 +1,4 @@
-__version__ = '0.64.4.dev1'
+__version__ = '0.64.4'
 from enum import Enum
 from os import chdir, getenv, listdir
 from pathlib import Path
