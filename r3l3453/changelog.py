@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from re import MULTILINE, compile as rc, findall, match
+from re import MULTILINE, compile as rc, findall, match, search
 
 from applog import logger
 
@@ -56,9 +56,13 @@ def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
     missing = sorted(issues - definitions, key=int)
 
     if missing:
+        changelog = changelog.rstrip()
+        separator = (
+            b'\n' if search(rb'\n\.\. _`#\d+`:.*\Z', changelog) else b'\n\n\n'
+        )
         changelog = (
-            changelog.rstrip()
-            + b'\n\n\n'
+            changelog
+            + separator
             + b''.join(
                 b'.. _`#%(number)s`: https://github.com/5j9/%(project_name)s/issues/%(number)s\n'
                 % {b'number': number, b'project_name': project_name}

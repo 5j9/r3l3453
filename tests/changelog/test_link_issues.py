@@ -72,3 +72,44 @@ def test_link_issues_no_references() -> None:
 
     assert not modified
     assert result == changelog
+
+
+def test_link_issues_append_to_existing_definitions() -> None:
+    changelog = (
+        b'Fixed issue (#170).\n'
+        b'\n'
+        b'.. _`#171`: https://github.com/5j9/example-project/issues/171\n'
+    )
+
+    modified, result = link_issues(PROJECT_NAME_BYTES, changelog)
+
+    assert modified
+    assert result == (
+        b'Fixed issue (`#170`_).\n'
+        b'\n'
+        b'.. _`#171`: https://github.com/5j9/example-project/issues/171\n'
+        b'.. _`#170`: https://github.com/5j9/example-project/issues/170\n'
+    )
+
+
+def test_link_issues_append_after_non_definition() -> None:
+    changelog = (
+        b'Fixed issue (#170).\n'
+        b'\n'
+        b'.. _`#171`: https://github.com/5j9/example-project/issues/171\n'
+        b'\n'
+        b'Some trailing content.\n'
+    )
+
+    modified, result = link_issues(PROJECT_NAME_BYTES, changelog)
+
+    assert modified
+    assert result == (
+        b'Fixed issue (`#170`_).\n'
+        b'\n'
+        b'.. _`#171`: https://github.com/5j9/example-project/issues/171\n'
+        b'\n'
+        b'Some trailing content.\n'
+        b'\n\n'
+        b'.. _`#170`: https://github.com/5j9/example-project/issues/170\n'
+    )
