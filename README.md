@@ -2,15 +2,12 @@
 
 In short what it does is as follows:
 
-* Bump version(s) to a release version according to git log and `Conventional Commits`_.
-* Change the title of `Unreleased`_ section in ``CHANGELOG.rst`` to the new version.
+* Bump version(s) to a release version according to git log and [Conventional Commits](https://www.conventionalcommits.org/).
+* Change the title of [Unreleased](https://keepachangelog.com/) section in `CHANGELOG.rst` to the new version.
 * Commit changes.
 * Tag the commit.
 * Release to PyPI.
 * Bump the version again to dev0 version for the next release.
 * Push changes to repository.
 
-There is a ``--simulate`` cli option which allows one to see what is going to happen.
-
-.. _Conventional Commits: https://www.conventionalcommits.org/
-.. _Unreleased: https://keepachangelog.com/
+There is a `--simulate` cli option which allows one to see what is going to happen.

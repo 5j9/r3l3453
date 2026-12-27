@@ -7,7 +7,7 @@ name = '{{cookiecutter.project_name}}'
 version = '0.1.dev0'
 authors = [{ name = '5j9', email = '5j9@users.noreply.github.com' }]
 description = '{{cookiecutter.description}}'
-readme = 'README.rst'
+readme = 'README.md'
 requires-python = '>={{cookiecutter.requires_python}}'
 dependencies = []
 license = { text = '{{cookiecutter.license}}' }

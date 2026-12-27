@@ -9,12 +9,12 @@ def _unreleased_to_version(
     release_version: str,
     ignore_changelog_version: bool,
 ) -> tuple[bool, bytes]:
-    unreleased = match(rb'[Uu]nreleased\n-+\n', changelog)
+    unreleased = match(rb'# [Uu]nreleased[ \t]*(?=\r?\n)', changelog)
     if unreleased is None:
-        v_match = match(rb'v([\d.]+\w+)\n', changelog)
+        v_match = match(rb'# v([\d.]+\w*)', changelog)
         if v_match is None:
             raise SystemExit(
-                'CHANGELOG.rst does not start with a version or "Unreleased"'
+                'CHANGELOG.md does not start with a version or "Unreleased"'
             )
         changelog_version = v_match[1].decode()
         if changelog_version == release_version:
@@ -26,52 +26,40 @@ def _unreleased_to_version(
         raise SystemExit(
             f"CHANGELOG's version ({changelog_version}) does not "
             f'match release_version ({release_version}). '
-            'Use --ignore-changelog-version ignore this error.'
+            'Use --ignore-changelog-version to ignore this error.'
         )
 
-    title = f'v{release_version} ({datetime.now(UTC):%Y-%m-%d})'
+    title = f'# v{release_version} ({datetime.now(UTC):%Y-%m-%d})'
 
-    return True, b'%b\n%b\n%b' % (
-        title.encode(),
-        b'-' * len(title),
-        changelog[unreleased.end() :],
-    )
+    return True, title.encode() + changelog[unreleased.end() :]
 
 
 def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
-    pattern = rc(rb'\(#(\d+)\)')
+    # (#12) -> ([#12]), skipping link targets such as [text](#12)
+    pattern = rc(rb'(?<!\])\(#(\d+)\)')
     issues = set[bytes](pattern.findall(changelog))
 
     if not issues:
         return False, changelog
 
-    linked_changelog = pattern.sub(rb'(`#\1`_)', changelog)
-    modified = linked_changelog != changelog
-    changelog = linked_changelog
+    changelog = pattern.sub(rb'([#\1])', changelog)
 
-    definitions = set[bytes](
-        findall(rb'^\.\. _`#(\d+)`:', changelog, MULTILINE)
-    )
+    definitions = set[bytes](findall(rb'^\[#(\d+)\]:', changelog, MULTILINE))
 
     missing = sorted(issues - definitions, key=int)
 
     if missing:
         changelog = changelog.rstrip()
         separator = (
-            b'\n' if search(rb'\n\.\. _`#\d+`:.*\Z', changelog) else b'\n\n\n'
+            b'\n' if search(rb'\n\[#\d+\]: [^\n]*\Z', changelog) else b'\n\n'
         )
-        changelog = (
-            changelog
-            + separator
-            + b''.join(
-                b'.. _`#%(number)s`: https://github.com/5j9/%(project_name)s/issues/%(number)s\n'
-                % {b'number': number, b'project_name': project_name}
-                for number in missing
-            )
+        changelog += separator + b''.join(
+            b'[#%(number)s]: https://github.com/5j9/%(project_name)s/issues/%(number)s\n'
+            % {b'number': number, b'project_name': project_name}
+            for number in missing
         )
-        modified = True
 
-    return modified, changelog
+    return True, changelog
 
 
 def prepare_for_release(
@@ -79,12 +67,12 @@ def prepare_for_release(
     ignore_changelog_version: bool,
     project_name: str,
 ) -> None:
-    """Prepare CHANGELOG.rst for a release.
+    """Prepare CHANGELOG.md for a release.
 
     "Unreleased" and "CHANGELOG" are the recommendations of
         https://keepachangelog.com/ .
     """
-    with open('CHANGELOG.rst', 'rb+') as f:
+    with open('CHANGELOG.md', 'rb+') as f:
         changelog = f.read()
         issues_modified, changelog = link_issues(
             project_name.encode(), changelog
@@ -103,9 +91,9 @@ def prepare_for_release(
 
 def changelog_add_unreleased(simulation: bool) -> None:
     if simulation:
-        logger.info('adding Unreleased section to CHANGELOG.rst')
+        logger.info('adding Unreleased section to CHANGELOG.md')
         return
-    with open('CHANGELOG.rst', 'rb+') as f:
+    with open('CHANGELOG.md', 'rb+') as f:
         changelog = f.read()
         f.seek(0)
-        f.write(b'Unreleased\n----------\n* \n\n' + changelog)
+        f.write(b'# Unreleased\n\n- \n\n' + changelog)

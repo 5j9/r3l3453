@@ -18,7 +18,7 @@ def run_prepare_for_release(
     file = BytesIO(changelog)
 
     def fake_open(file_path: str, mode: str) -> nullcontext[BytesIO]:
-        assert file_path == 'CHANGELOG.rst'
+        assert file_path == 'CHANGELOG.md'
         assert mode == 'rb+'
         return nullcontext(file)
 
@@ -35,42 +35,42 @@ def run_prepare_for_release(
 def test_prepare_for_release_both_changes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    changelog = b'Unreleased\n----------\n* Fixed something (#123)\n'
+    changelog = b'# Unreleased\n\n- Fixed something (#123)\n'
 
     actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert actual.startswith(b'v1.2.3 (')
-    assert b'(`#123`_)' in actual
+    assert actual.startswith(b'# v1.2.3 (')
+    assert b'([#123])' in actual
     assert (
-        b'.. _`#123`: https://github.com/5j9/example-project/issues/123\n'
+        b'[#123]: https://github.com/5j9/example-project/issues/123\n'
     ) in actual
 
 
 def test_prepare_for_release_only_links_issues(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    changelog = b'v1.2.3\n------\n* Fixed something (#123)\n'
+    changelog = b'# v1.2.3\n\n- Fixed something (#123)\n'
 
     actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert b'(`#123`_)' in actual
-    assert b'.. _`#123`:' in actual
+    assert b'([#123])' in actual
+    assert b'[#123]: ' in actual
 
 
 def test_prepare_for_release_only_updates_version(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    changelog = b'Unreleased\n----------\n* Fixed something\n'
+    changelog = b'# Unreleased\n\n- Fixed something\n'
 
     actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert actual.startswith(b'v1.2.3 (')
+    assert actual.startswith(b'# v1.2.3 (')
 
 
 def test_prepare_for_release_no_changes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    changelog = b'v1.2.3\n------\n* Nothing to do\n'
+    changelog = b'# v1.2.3\n\n- Nothing to do\n'
 
     actual = run_prepare_for_release(monkeypatch, changelog)
 
@@ -80,7 +80,7 @@ def test_prepare_for_release_no_changes(
 def test_prepare_for_release_version_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    changelog = b'v1.2.2\n------\n* Something\n'
+    changelog = b'# v1.2.2\n\n- Something\n'
 
     with pytest.raises(SystemExit, match='does not match release_version'):
         run_prepare_for_release(monkeypatch, changelog, simulation=True)
@@ -89,7 +89,7 @@ def test_prepare_for_release_version_mismatch(
 def test_prepare_for_release_ignored_version_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    changelog = b'v1.2.2\n------\n* Something\n'
+    changelog = b'# v1.2.2\n\n- Something\n'
 
     actual = run_prepare_for_release(
         monkeypatch,

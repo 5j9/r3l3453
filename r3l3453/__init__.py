@@ -1,3 +1,5 @@
+from r3l3453.legacy import rst_to_md
+
 __version__ = '0.64.5.dev1'
 from enum import Enum
 from os import chdir, getenv, listdir
@@ -301,6 +303,8 @@ def check_project() -> None:
         if (name := project.get('name')) is not None:
             warning('adding GitHub link to project urls')
             project['urls'] = {'GitHub': f'https://github.com/5j9/{name}'}
+
+    rst_to_md(project, project_entries)
 
 
 def write_pyproject(content: bytes) -> None:

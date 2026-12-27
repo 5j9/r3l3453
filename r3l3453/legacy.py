@@ -24,6 +24,21 @@ def check_setup_cfg() -> Never:
     raise SystemExit('convert setup.cfg to pyproject.toml using `ini2toml`')
 
 
+def rst_to_md(project: dict, project_entries: set[str]) -> None:
+    if project['readme'] != 'README.md':
+        logger.warning('changed readme to README.md in pyproject.toml')
+        project['readme'] = 'README.md'
+    rst_found = False
+    for entry in project_entries:
+        if entry.endswith('.rst'):
+            logger.warning('found %s', entry)
+            rst_found = True
+    if rst_found:
+        raise SystemExit(
+            'Migrate root doc files form .rst (reStructuredText) to .md (Markdown).'
+        )
+
+
 def check_no_old_conf(project_entries: set[str], ignore_dist: bool) -> None:
     if 'r3l3453.json' in project_entries:
         logger.warning(
