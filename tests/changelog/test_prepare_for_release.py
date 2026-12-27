@@ -40,9 +40,8 @@ def test_prepare_for_release_both_changes(
     actual = run_prepare_for_release(monkeypatch, changelog)
 
     assert actual.startswith(b'# v1.2.3 (')
-    assert b'([#123])' in actual
     assert (
-        b'[#123]: https://github.com/5j9/example-project/issues/123\n'
+        b'([#123](https://github.com/5j9/example-project/issues/123))'
     ) in actual
 
 
@@ -53,8 +52,10 @@ def test_prepare_for_release_only_links_issues(
 
     actual = run_prepare_for_release(monkeypatch, changelog)
 
-    assert b'([#123])' in actual
-    assert b'[#123]: ' in actual
+    assert actual == (
+        b'# v1.2.3\n\n- Fixed something '
+        b'([#123](https://github.com/5j9/example-project/issues/123))\n'
+    )
 
 
 def test_prepare_for_release_only_updates_version(

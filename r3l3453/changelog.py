@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from re import MULTILINE, compile as rc, findall, match, search
+from re import compile as rc, match
 
 from applog import logger
 
@@ -35,31 +35,11 @@ def _unreleased_to_version(
 
 
 def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
-    # (#12) -> ([#12]), skipping link targets such as [text](#12)
-    pattern = rc(rb'(?<!\])\(#(\d+)\)')
-    issues = set[bytes](pattern.findall(changelog))
-
-    if not issues:
-        return False, changelog
-
-    changelog = pattern.sub(rb'([#\1])', changelog)
-
-    definitions = set[bytes](findall(rb'^\[#(\d+)\]:', changelog, MULTILINE))
-
-    missing = sorted(issues - definitions, key=int)
-
-    if missing:
-        changelog = changelog.rstrip()
-        separator = (
-            b'\n' if search(rb'\n\[#\d+\]: [^\n]*\Z', changelog) else b'\n\n'
-        )
-        changelog += separator + b''.join(
-            b'[#%(number)s]: https://github.com/5j9/%(project_name)s/issues/%(number)s\n'
-            % {b'number': number, b'project_name': project_name}
-            for number in missing
-        )
-
-    return True, changelog
+    changelog, count = rc(rb'(?<!\])\(#(\d+)\)').subn(
+        rb'([#\1](https://github.com/5j9/%b/issues/\1))' % project_name,
+        changelog,
+    )
+    return count > 0, changelog
 
 
 def prepare_for_release(
