@@ -15,6 +15,6 @@ run(
         'remote',
         'add',
         'origin',
-        'https://github.com/5j9/{{cookiecutter.project_name}}.git',
+        'https://github.com/{{cookiecutter.github_username}}/{{cookiecutter.project_name}}.git',
     )
 ).check_returncode()

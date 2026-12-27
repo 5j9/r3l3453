@@ -299,10 +299,12 @@ def check_project() -> None:
             'What is the minimum required python version for this project? (e.g. 3.12)\n'
         )
         project['requires-python'] = required_python
-    if project.get('urls') is None:
-        if (name := project.get('name')) is not None:
-            warning('adding GitHub link to project urls')
-            project['urls'] = {'GitHub': f'https://github.com/5j9/{name}'}
+    urls = project.get('urls')
+    if urls is None or 'github' not in urls:
+        raise SystemExit(
+            "add a lowercase 'github' key to [project.urls] in pyproject.toml "
+            "(rename 'GitHub' or 'Homepage' if you have one)"
+        )
 
     rst_to_md(project, project_entries)
 
@@ -389,9 +391,9 @@ def main(
             changelog_exists = False
         else:
             prepare_for_release(
-                release_version,
-                ignore_changelog_version,
-                pyproject['project']['name'],
+                release_version=release_version,
+                ignore_changelog_version=ignore_changelog_version,
+                github_url=pyproject['project']['urls']['github'],
             )
             changelog_exists = True
         commit_and_tag(release_version, simulation)

@@ -30,7 +30,7 @@ init = ['cookiecutter']
 text = 'GNU General Public License v3 (GPLv3)'
 
 [project.urls]
-GitHub = 'https://github.com/5j9/r3l3453'
+github = 'https://github.com/5j9/r3l3453'
 
 [project.scripts]
 r3l3453 = 'r3l3453.__init__:app'

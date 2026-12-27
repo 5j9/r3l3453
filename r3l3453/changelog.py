@@ -34,18 +34,19 @@ def _unreleased_to_version(
     return True, title.encode() + changelog[unreleased.end() :]
 
 
-def link_issues(project_name: bytes, changelog: bytes) -> tuple[bool, bytes]:
+def link_issues(github_url: bytes, changelog: bytes) -> tuple[bool, bytes]:
     changelog, count = rc(rb'(?<!\])\(#(\d+)\)').subn(
-        rb'([#\1](https://github.com/5j9/%b/issues/\1))' % project_name,
+        rb'([#\1](%b/issues/\1))' % github_url,
         changelog,
     )
     return count > 0, changelog
 
 
 def prepare_for_release(
+    *,
     release_version: str,
     ignore_changelog_version: bool,
-    project_name: str,
+    github_url: str,
 ) -> None:
     """Prepare CHANGELOG.md for a release.
 
@@ -55,7 +56,8 @@ def prepare_for_release(
     with open('CHANGELOG.md', 'rb+') as f:
         changelog = f.read()
         issues_modified, changelog = link_issues(
-            project_name.encode(), changelog
+            github_url.removesuffix('/').removesuffix('.git').encode(),
+            changelog,
         )
         release_modified, changelog = _unreleased_to_version(
             changelog,

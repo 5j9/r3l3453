@@ -5,7 +5,7 @@ build-backend = 'uv_build'
 [project]
 name = '{{cookiecutter.project_name}}'
 version = '0.1.dev0'
-authors = [{ name = '5j9', email = '5j9@users.noreply.github.com' }]
+authors = [{ name = '{{cookiecutter.github_username}}', email = '{{cookiecutter.github_username}}@users.noreply.github.com' }]
 description = '{{cookiecutter.description}}'
 readme = 'README.md'
 requires-python = '>={{cookiecutter.requires_python}}'
@@ -13,7 +13,7 @@ dependencies = []
 license = { text = '{{cookiecutter.license}}' }
 
 [project.urls]
-Homepage = 'https://github.com/5j9/{{cookiecutter.project_name}}'
+github = 'https://github.com/{{cookiecutter.github_username}}/{{cookiecutter.project_name}}'
 
 
 [tool.uv.build-backend]

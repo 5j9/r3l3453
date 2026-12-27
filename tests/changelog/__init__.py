@@ -1,10 +1,2 @@
-from tomlkit import parse
-
-PYPROJECT = parse(
-    """
-[project]
-name = "example-project"
-"""
-)
-PROJECT_NAME: str = PYPROJECT['project']['name']
-PROJECT_NAME_BYTES = PROJECT_NAME.encode()
+GITHUB_URL = 'https://github.com/someone/example-project'
+GITHUB_URL_B = GITHUB_URL.encode()

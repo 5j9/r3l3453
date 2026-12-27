@@ -4,7 +4,7 @@ from io import BytesIO
 import pytest
 
 from r3l3453.changelog import prepare_for_release
-from tests.changelog import PROJECT_NAME
+from tests.changelog import GITHUB_URL
 
 
 def run_prepare_for_release(
@@ -25,9 +25,9 @@ def run_prepare_for_release(
     monkeypatch.setattr('builtins.open', fake_open)
 
     prepare_for_release(
-        release_version,
-        ignore_changelog_version,
-        PROJECT_NAME,
+        release_version=release_version,
+        ignore_changelog_version=ignore_changelog_version,
+        github_url=GITHUB_URL,
     )
     return file.getvalue()
 
@@ -41,7 +41,7 @@ def test_prepare_for_release_both_changes(
 
     assert actual.startswith(b'# v1.2.3 (')
     assert (
-        b'([#123](https://github.com/5j9/example-project/issues/123))'
+        b'([#123](https://github.com/someone/example-project/issues/123))'
     ) in actual
 
 
@@ -54,7 +54,7 @@ def test_prepare_for_release_only_links_issues(
 
     assert actual == (
         b'# v1.2.3\n\n- Fixed something '
-        b'([#123](https://github.com/5j9/example-project/issues/123))\n'
+        b'([#123](https://github.com/someone/example-project/issues/123))\n'
     )
 
 
