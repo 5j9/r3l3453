@@ -1,6 +1,6 @@
 from r3l3453.legacy import rst_to_md
 
-__version__ = '0.65.1.dev1'
+__version__ = '0.66.0'
 from enum import Enum
 from os import chdir, getenv, listdir
 from pathlib import Path
