@@ -3,7 +3,7 @@
 In short what it does is as follows:
 
 * Bump version(s) to a release version according to git log and [Conventional Commits](https://www.conventionalcommits.org/).
-* Change the title of [Unreleased](https://keepachangelog.com/) section in `CHANGELOG.rst` to the new version.
+* Change the title of [Unreleased](https://keepachangelog.com/) section in `CHANGELOG.md` to the new version.
 * Commit changes.
 * Tag the commit.
 * Release to PyPI.
