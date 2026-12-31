@@ -1,3 +1,6 @@
+from contextlib import nullcontext
+from types import SimpleNamespace
+
 import tomlkit
 from pytest import LogCaptureFixture, MonkeyPatch
 
@@ -72,3 +75,45 @@ build-backend = "uv_build"
 
     assert 'build-system' not in project
     assert '--rewrite-build-system' in caplog.text
+
+
+def test_main_updates_markdown_changelog(monkeypatch: MonkeyPatch) -> None:
+    calls = []
+
+    def stub(*_: object, **__: object) -> None:
+        pass
+
+    for name in (
+        'update_pyproject_toml',
+        'update_release_workflow',
+        'update_github_actions',
+        'check_git_status',
+        'commit_and_tag',
+        'commit',
+    ):
+        monkeypatch.setattr(r3l3453, name, stub)
+
+    version_manager = SimpleNamespace(bump=lambda _: '1.2.3')
+    monkeypatch.setattr(
+        r3l3453, 'VersionManager', lambda: nullcontext(version_manager)
+    )
+    monkeypatch.setattr(r3l3453, 'listdir', lambda _: ['CHANGELOG.md'])
+    monkeypatch.setattr(
+        r3l3453,
+        'pyproject',
+        {'build-system': {}, 'project': {'urls': {'github': 'url'}}},
+        raising=False,
+    )
+    # main() assigns these globals; register them so they get restored
+    monkeypatch.setattr(r3l3453, 'simulation', False)
+    monkeypatch.setattr(r3l3453, 'project_entries', set(), raising=False)
+    monkeypatch.setattr(
+        r3l3453, 'prepare_for_release', lambda **_: calls.append('prepare')
+    )
+    monkeypatch.setattr(
+        r3l3453, 'changelog_add_unreleased', lambda _: calls.append('add')
+    )
+
+    r3l3453.main(release_as_is=True, push=False)
+
+    assert calls == ['prepare', 'add']
