@@ -385,9 +385,9 @@ def main(
 
     with VersionManager() as version_manager:
         release_version = version_manager.bump(release_type)
-        if 'CHANGELOG.rst' not in project_entries:
+        if 'CHANGELOG.md' not in project_entries:
             if simulation:
-                logger.info('CHANGELOG.rst not found')
+                logger.info('CHANGELOG.md not found')
             changelog_exists = False
         else:
             prepare_for_release(
