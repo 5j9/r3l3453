@@ -161,7 +161,7 @@ def get_release_type(base_version: str) -> ReleaseType:
         )
     except CalledProcessError:  # there are no version tags
         warning('No version tags found. Checking all commits...')
-        log = check_output(('git', 'log', '--format=%B'))
+        log = check_output(('git', 'log', '--format=%B', '-z'))
 
     if search(rb'(?:\A|\0).*?!:|\nBREAKING CHANGE:', log):
         if base_version.startswith('0.'):
